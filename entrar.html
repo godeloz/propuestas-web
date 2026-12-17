@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Entrar · Sala de revisión · Lee mi alma</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23C8D94A'/%3E%3Ctext x='16' y='20' text-anchor='middle' font-family='Arial' font-weight='800' font-size='11' fill='%233B1F16'%3ELee%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/revision.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="datos/config.js"></script>
+</head>
+<body>
+<div class="entrar">
+  <section class="entrar-arte">
+    <div style="display:flex;align-items:center;gap:12px"><span class="logo" aria-hidden="true"><b>Lee</b><i>ALMA</i></span><span style="font:600 12px var(--f-ui);letter-spacing:.09em;text-transform:uppercase">Sala de revisión</span></div>
+    <div><h1 class="disp">Tres maneras de abrir <em>la sala del club.</em></h1>
+    <p style="font-size:18px;max-width:460px;margin-top:18px;opacity:.9">Entra con el correo y la contraseña que te dio Diego. Tus respuestas quedan guardadas en tu cuenta mientras avanzas.</p></div>
+    <p style="font-size:13px;opacity:.75" data-ronda></p>
+  </section>
+  <section class="entrar-form">
+    <form id="f" novalidate>
+      <p class="ceja">Bienvenida, bienvenido</p>
+      <h2 class="disp" style="font-size:44px">Entrar</h2>
+      <div class="error-caja" id="err" role="alert"></div>
+      <label class="campo">Correo<input type="email" id="correo" autocomplete="username" required></label>
+      <label class="campo">Contraseña<input type="password" id="clave" autocomplete="current-password" required></label>
+      <button class="bt lleno" type="submit" id="btn" style="min-height:48px">Entrar</button>
+      <p class="suave" style="font-size:13.5px">¿Olvidaste la contraseña o no tienes una? Escríbele a <a class="enl" data-correo href="#"></a> y te la cambia.</p>
+    </form>
+  </section>
+</div>
+<script>
+(function () {
+  const CF = window.CONFIG, SB = CF.supabase || {};
+  const q = new URLSearchParams(location.search);
+  const volver = (q.get('volver') || 'index.html').replace(/^[a-z]+:|\/\//gi, '');
+  const err = document.getElementById('err');
+  document.querySelector('[data-ronda]').textContent = CF.proyecto + ' · ' + CF.ronda;
+  const c = document.querySelector('[data-correo]'); c.textContent = CF.contacto.correo; c.href = 'mailto:' + CF.contacto.correo;
+  if (!SB.url || !SB.clave) { location.replace('index.html'); return; }
+  if (!window.supabase) { err.textContent = 'No se pudo cargar el servicio de cuentas. Revisa tu conexión y recarga la página.'; return; }
+  const sb = window.supabase.createClient(SB.url, SB.clave);
+  if (q.get('motivo') === 'sin-acceso') err.textContent = 'Tu cuenta no tiene acceso a esta sala de revisión. Escríbele a ' + CF.contacto.nombre + '.';
+  sb.auth.getSession().then(({ data }) => { if (data && data.session && q.get('motivo') !== 'sin-acceso') location.replace(volver); });
+  document.getElementById('f').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const correo = document.getElementById('correo').value.trim(), clave = document.getElementById('clave').value;
+    if (!correo || !clave) { err.textContent = 'Escribe tu correo y tu contraseña.'; return; }
+    const b = document.getElementById('btn'); b.disabled = true; b.textContent = 'Entrando…'; err.textContent = '';
+    const { error } = await sb.auth.signInWithPassword({ email: correo, password: clave });
+    if (error) {
+      b.disabled = false; b.textContent = 'Entrar';
+      err.textContent = /invalid/i.test(error.message) ? 'El correo o la contraseña no coinciden. Revisa mayúsculas y espacios.' : 'No pudimos entrar: ' + error.message;
+      return;
+    }
+    location.replace(volver);
+  });
+})();
+</script>
+</body>
+</html>
